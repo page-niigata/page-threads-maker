@@ -1,0 +1,832 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>page. Threads投稿メーカー</title>
+  <style>
+    :root {
+      --bg: #fbf7f0;
+      --paper: #fffdf9;
+      --ink: #372f2a;
+      --muted: #75695f;
+      --line: #eadfce;
+      --beige: #f5ecdf;
+      --orange: #d9945f;
+      --orange-soft: #f4d8bf;
+      --brown: #8a6047;
+      --brown-dark: #5c4032;
+      --green: #74826a;
+      --white: #ffffff;
+      --shadow: 0 18px 46px rgba(76, 56, 42, 0.12);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      min-height: 100%;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: "Noto Sans JP", "Hiragino Sans", "Yu Gothic", "Meiryo", sans-serif;
+      letter-spacing: 0;
+    }
+
+    body {
+      padding: 28px;
+    }
+
+    button,
+    input,
+    select,
+    textarea {
+      font: inherit;
+    }
+
+    .app {
+      max-width: 1180px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 24px;
+      align-items: end;
+      margin-bottom: 22px;
+    }
+
+    h1 {
+      margin: 0;
+      color: var(--brown-dark);
+      font-size: 30px;
+      line-height: 1.25;
+    }
+
+    .lead {
+      max-width: 720px;
+      margin: 10px 0 0;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.75;
+    }
+
+    .brand {
+      padding: 12px 16px;
+      border: 1px solid var(--line);
+      background: var(--paper);
+      color: var(--brown);
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 24px;
+      font-weight: 700;
+      box-shadow: var(--shadow);
+    }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: 390px 1fr;
+      gap: 22px;
+      align-items: start;
+    }
+
+    .panel {
+      border: 1px solid var(--line);
+      background: rgba(255, 253, 249, 0.92);
+      box-shadow: var(--shadow);
+    }
+
+    .controls {
+      position: sticky;
+      top: 20px;
+      padding: 22px;
+    }
+
+    .section-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 0 0 16px;
+      color: var(--brown-dark);
+      font-size: 17px;
+      font-weight: 800;
+    }
+
+    .section-title::before {
+      content: "";
+      display: block;
+      width: 4px;
+      height: 18px;
+      background: var(--orange);
+    }
+
+    .field {
+      margin-bottom: 15px;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 7px;
+      color: var(--brown-dark);
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    input,
+    select,
+    textarea {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--white);
+      color: var(--ink);
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    input,
+    select {
+      height: 42px;
+      padding: 0 12px;
+    }
+
+    textarea {
+      min-height: 76px;
+      padding: 11px 12px;
+      line-height: 1.6;
+      resize: vertical;
+    }
+
+    input:focus,
+    select:focus,
+    textarea:focus {
+      border-color: var(--orange);
+      box-shadow: 0 0 0 3px rgba(217, 148, 95, 0.16);
+    }
+
+    .toggle-row {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    .toggle {
+      position: relative;
+    }
+
+    .toggle input {
+      position: absolute;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .toggle span {
+      display: grid;
+      place-items: center;
+      min-height: 39px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--white);
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .toggle input:checked + span {
+      border-color: var(--orange);
+      background: var(--orange-soft);
+      color: var(--brown-dark);
+    }
+
+    .actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    .button {
+      height: 44px;
+      border: 0;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 800;
+    }
+
+    .primary {
+      background: var(--brown);
+      color: var(--white);
+    }
+
+    .secondary {
+      border: 1px solid var(--line);
+      background: var(--white);
+      color: var(--brown);
+    }
+
+    .hint {
+      margin: 14px 0 0;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.6;
+    }
+
+    .output {
+      padding: 22px;
+    }
+
+    .output-head {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 12px;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+
+    .summary {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .summary li {
+      padding: 6px 10px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: var(--beige);
+      color: var(--brown-dark);
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .posts {
+      display: grid;
+      gap: 14px;
+    }
+
+    .post {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: var(--white);
+      overflow: hidden;
+    }
+
+    .post-top {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      gap: 10px;
+      align-items: center;
+      padding: 13px 15px;
+      border-bottom: 1px solid var(--line);
+      background: linear-gradient(90deg, var(--beige), rgba(255, 255, 255, 0.75));
+    }
+
+    .number {
+      display: grid;
+      place-items: center;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: var(--brown);
+      color: var(--white);
+      font-size: 13px;
+      font-weight: 900;
+    }
+
+    .post-title {
+      margin: 0;
+      color: var(--brown-dark);
+      font-size: 15px;
+      line-height: 1.45;
+    }
+
+    .copy-one {
+      min-width: 96px;
+      height: 34px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--white);
+      color: var(--brown);
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .post-body {
+      padding: 15px;
+    }
+
+    .post-text {
+      margin: 0;
+      white-space: pre-wrap;
+      color: var(--ink);
+      font-size: 15px;
+      line-height: 1.78;
+    }
+
+    .meta {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    .meta-item {
+      min-height: 74px;
+      padding: 10px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fffaf4;
+    }
+
+    .meta-label {
+      display: block;
+      margin-bottom: 5px;
+      color: var(--brown);
+      font-size: 11px;
+      font-weight: 900;
+    }
+
+    .meta-value {
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.55;
+    }
+
+    .empty {
+      display: grid;
+      place-items: center;
+      min-height: 460px;
+      border: 1px dashed #d8c8b7;
+      border-radius: 10px;
+      background: rgba(247, 239, 227, 0.52);
+      color: var(--muted);
+      text-align: center;
+      line-height: 1.8;
+    }
+
+    .toast {
+      position: fixed;
+      right: 22px;
+      bottom: 22px;
+      transform: translateY(18px);
+      padding: 11px 14px;
+      border-radius: 10px;
+      background: var(--brown-dark);
+      color: var(--white);
+      font-size: 13px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.18s ease, transform 0.18s ease;
+    }
+
+    .toast.show {
+      transform: translateY(0);
+      opacity: 1;
+    }
+
+    @media (max-width: 960px) {
+      body {
+        padding: 18px;
+      }
+
+      header,
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+
+      .controls {
+        position: static;
+      }
+
+      .meta {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    @media (max-width: 620px) {
+      h1 {
+        font-size: 24px;
+      }
+
+      .actions,
+      .output-head,
+      .post-top,
+      .meta {
+        grid-template-columns: 1fr;
+      }
+
+      .copy-one {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header>
+      <div>
+        <h1>Threads投稿メーカー</h1>
+        <p class="lead">
+          地域・小規模事業者向けデジタル活用講師「page.」の投稿案を、1日5本まとめて作るローカルツールです。
+        </p>
+      </div>
+      <div class="brand">page.</div>
+    </header>
+
+    <div class="workspace">
+      <section class="panel controls" aria-label="入力フォーム">
+        <h2 class="section-title">投稿条件</h2>
+
+        <div class="field">
+          <label for="theme">今日のテーマ</label>
+          <input id="theme" type="text" value="地域のお店の魅力をSNSで伝える" placeholder="例：ChatGPTで投稿ネタを作る">
+        </div>
+
+        <div class="field">
+          <label for="pillar">投稿柱</label>
+          <select id="pillar">
+            <option>地域の魅力発信</option>
+            <option>小規模事業者向けSNSノウハウ</option>
+            <option>ChatGPT / AI活用</option>
+            <option>ショート動画・発信設計</option>
+            <option>講師活動の裏側</option>
+            <option>5本に分散する</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="goal">投稿目的</label>
+          <select id="goal">
+            <option>認知</option>
+            <option>信頼</option>
+            <option>教育</option>
+            <option>相談導線</option>
+            <option>企業案件</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="reader">読者</label>
+          <select id="reader">
+            <option>地域事業者</option>
+            <option>個人事業主</option>
+            <option>店舗オーナー</option>
+            <option>起業初心者</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="achievement">入れたい実績</label>
+          <textarea id="achievement" placeholder="例：SNS講座4回、満席開催5回、SNS総再生50万回超"></textarea>
+        </div>
+
+        <div class="field">
+          <label for="tone">口調</label>
+          <select id="tone">
+            <option>やさしい</option>
+            <option>仕事感強め</option>
+            <option>くだけた</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label>CTA</label>
+          <div class="toggle-row">
+            <label class="toggle">
+              <input type="radio" name="cta" value="あり" checked>
+              <span>あり</span>
+            </label>
+            <label class="toggle">
+              <input type="radio" name="cta" value="なし">
+              <span>なし</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button class="button primary" id="generate">5本作る</button>
+          <button class="button secondary" id="copyAll">全コピー</button>
+        </div>
+        <p class="hint">
+          自動投稿機能はありません。生成された文を確認して、必要に応じて少し整えてからThreadsへ投稿してください。
+        </p>
+      </section>
+
+      <section class="panel output" aria-label="投稿案">
+        <div class="output-head">
+          <h2 class="section-title">投稿案 5本</h2>
+          <ul class="summary" id="summary" aria-label="生成条件"></ul>
+        </div>
+        <div id="posts" class="posts">
+          <div class="empty">
+            左の条件を調整して「5本作る」を押してください。<br>
+            投稿ごとに、目的・想定読者・CTA・改善メモも表示します。
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <div class="toast" id="toast">コピーしました</div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+
+    const pillarList = [
+      "地域の魅力発信",
+      "小規模事業者向けSNSノウハウ",
+      "ChatGPT / AI活用",
+      "ショート動画・発信設計",
+      "講師活動の裏側"
+    ];
+
+    const openings = {
+      "やさしい": [
+        "発信が苦手でも、大丈夫です。",
+        "難しく考えすぎなくて大丈夫。",
+        "まずは小さく始めるだけで十分です。",
+        "地域のお店の魅力って、ちゃんと伝え方があります。",
+        "完璧な投稿より、伝わる投稿を大切にしたいです。"
+      ],
+      "仕事感強め": [
+        "小規模事業者の発信で大切なのは、継続できる設計です。",
+        "SNSは思いつきではなく、伝える順番で成果が変わります。",
+        "地域事業者の情報発信は、認知づくりの重要な接点です。",
+        "デジタル活用は、難しいことを増やすためではありません。",
+        "講座でよくお伝えしているのは、実践できる形に落とすことです。"
+      ],
+      "くだけた": [
+        "SNS、がんばろうとすると急に重くなりますよね。",
+        "投稿ネタない問題、ほんとによく聞きます。",
+        "ChatGPT、便利だけど最初はちょっと身構えますよね。",
+        "動画って聞くだけでむずかしそうに感じる人、多いです。",
+        "お店の魅力って、意外と本人ほど見えてなかったりします。"
+      ]
+    };
+
+    const ctaTexts = {
+      "認知": "まずは、今日見つけた地域の魅力をひとつ言葉にしてみてください。",
+      "信頼": "発信に迷ったら、誰に何を伝えたいかから一緒に整理できます。",
+      "教育": "保存して、次の投稿を作るときのチェックに使ってください。",
+      "相談導線": "SNS・AI・動画の講座や相談は、DMからお気軽にどうぞ。",
+      "企業案件": "地域事業者向け講座・ワークショップ・登壇のご相談も歓迎です。"
+    };
+
+    const pillarNotes = {
+      "地域の魅力発信": "地域紹介だけで終わらせず、事業者の魅力が伝わる視点を足すと仕事につながりやすいです。",
+      "小規模事業者向けSNSノウハウ": "抽象論より、明日そのまま使える小さなコツにすると信頼が増します。",
+      "ChatGPT / AI活用": "AI単体の話で終わらせず、SNS投稿や業務時短に接続すると依頼されやすいです。",
+      "ショート動画・発信設計": "撮影テクニックより、見た人が行動したくなる構成を入れるとpage.らしくなります。",
+      "講師活動の裏側": "実績自慢ではなく、受講者の悩みや準備の工夫を出すと企業担当者にも伝わります。"
+    };
+
+    const templates = [
+      function(data, pillar, index) {
+        return [
+          pick(openings[data.tone], index),
+          "",
+          "「" + data.theme + "」で大切なのは、すごいノウハウより「相手に伝わる形」にすること。",
+          "",
+          "地域の事業者さんの魅力がちゃんと伝わると、見ている人の中に「行ってみたい」「相談してみたい」が生まれます。",
+          data.achievement ? "\n" + data.achievement + "の経験からも、最初の一歩は小さくていいと感じています。" : "",
+          data.cta === "あり" ? "\n" + ctaTexts[data.goal] : ""
+        ].filter(Boolean).join("\n");
+      },
+      function(data, pillar, index) {
+        const lines = [
+          pick(openings[data.tone], index),
+          "",
+          "投稿が止まる理由は、ネタがないからではなく、",
+          "「誰に、何を届けるか」がぼんやりしていることが多いです。",
+          "",
+          data.reader + "さんなら、まずは",
+          "・よく聞かれる質問",
+          "・お客さんが迷いやすいこと",
+          "・選ばれている理由",
+          "この3つから投稿にしてみるのがおすすめです。"
+        ];
+        if (data.cta === "あり") lines.push("", ctaTexts[data.goal]);
+        return lines.join("\n");
+      },
+      function(data, pillar, index) {
+        const aiLine = pillar === "ChatGPT / AI活用"
+          ? "ChatGPTは、文章を丸投げするより「考える材料を出してもらう」使い方が向いています。"
+          : "デジタルは、苦手をなくす魔法ではなく、伝える準備を少し楽にする道具です。";
+        const lines = [
+          pick(openings[data.tone], index),
+          "",
+          aiLine,
+          "",
+          "たとえば「" + data.theme + "」も、",
+          "いきなり完成文を作るより、投稿ネタ、見出し、伝える順番に分けると一気に進めやすい。",
+          "",
+          "難しいデジタルを、初心者でも実践できる形に翻訳する。そこを大事にしています。"
+        ];
+        if (data.cta === "あり") lines.push("", ctaTexts[data.goal]);
+        return lines.join("\n");
+      },
+      function(data, pillar, index) {
+        const lines = [
+          "地域のお店やサービスの魅力は、ただ情報を並べるだけだと伝わりにくいです。",
+          "",
+          "大事なのは、見た人が自分ごとにできること。",
+          "",
+          "「どんな人に合うのか」",
+          "「行くとどんな気持ちになるのか」",
+          "「なぜ今知ってほしいのか」",
+          "",
+          "この視点が入ると、" + data.theme + "の投稿はぐっと伝わりやすくなります。"
+        ];
+        if (data.cta === "あり") lines.push("", ctaTexts[data.goal]);
+        return lines.join("\n");
+      },
+      function(data, pillar, index) {
+        const achievement = data.achievement
+          ? "これまでの " + data.achievement + " を通して感じるのは、"
+          : "講座や相談の中で感じるのは、";
+        const lines = [
+          achievement,
+          "初心者さんに必要なのは、情報量より「これならできそう」と思える設計だということ。",
+          "",
+          data.theme + "も同じで、",
+          "難しい言葉を増やすより、今日ひとつ試せる形にする。",
+          "",
+          "地域の事業者さんが前向きに発信できるように、そこをサポートしていきたいです。"
+        ];
+        if (data.cta === "あり") lines.push("", ctaTexts[data.goal]);
+        return lines.join("\n");
+      }
+    ];
+
+    function pick(array, index) {
+      return array[index % array.length];
+    }
+
+    function getData() {
+      return {
+        theme: $("theme").value.trim() || "地域の事業者さんの魅力を伝える",
+        pillar: $("pillar").value,
+        goal: $("goal").value,
+        reader: $("reader").value,
+        achievement: $("achievement").value.trim(),
+        tone: $("tone").value,
+        cta: document.querySelector("input[name='cta']:checked").value
+      };
+    }
+
+    function choosePillars(selected) {
+      if (selected === "5本に分散する") return pillarList;
+      const start = pillarList.indexOf(selected);
+      const ordered = [selected];
+      pillarList.forEach((pillar) => {
+        if (pillar !== selected) ordered.push(pillar);
+      });
+      return start === -1 ? pillarList : ordered.slice(0, 5);
+    }
+
+    function buildPosts() {
+      const data = getData();
+      const pillars = choosePillars(data.pillar);
+      return templates.map((template, index) => {
+        const pillar = pillars[index] || data.pillar;
+        const text = template(data, pillar, index);
+        return {
+          number: index + 1,
+          pillar,
+          text,
+          goal: data.goal,
+          reader: data.reader,
+          cta: data.cta === "あり" ? ctaTexts[data.goal] : "なし",
+          memo: pillarNotes[pillar] || "投稿後の反応を見て、次回は冒頭の言葉を少し変えて試すと改善しやすいです。"
+        };
+      });
+    }
+
+    function renderSummary(data) {
+      $("summary").innerHTML = [
+        data.goal,
+        data.reader,
+        data.tone,
+        "CTA " + data.cta
+      ].map((item) => "<li>" + escapeHtml(item) + "</li>").join("");
+    }
+
+    function renderPosts(posts) {
+      $("posts").innerHTML = posts.map((post) => `
+        <article class="post">
+          <div class="post-top">
+            <span class="number">${post.number}</span>
+            <h3 class="post-title">${escapeHtml(post.pillar)}</h3>
+            <button class="copy-one" type="button" data-copy="${post.number - 1}">コピー</button>
+          </div>
+          <div class="post-body">
+            <p class="post-text">${escapeHtml(post.text)}</p>
+            <div class="meta">
+              <div class="meta-item">
+                <span class="meta-label">目的</span>
+                <div class="meta-value">${escapeHtml(post.goal)}</div>
+              </div>
+              <div class="meta-item">
+                <span class="meta-label">想定読者</span>
+                <div class="meta-value">${escapeHtml(post.reader)}</div>
+              </div>
+              <div class="meta-item">
+                <span class="meta-label">CTA</span>
+                <div class="meta-value">${escapeHtml(post.cta)}</div>
+              </div>
+              <div class="meta-item">
+                <span class="meta-label">改善メモ</span>
+                <div class="meta-value">${escapeHtml(post.memo)}</div>
+              </div>
+            </div>
+          </div>
+        </article>
+      `).join("");
+    }
+
+    function escapeHtml(value) {
+      return String(value)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
+    function formatForCopy(posts) {
+      return posts.map((post) => {
+        return [
+          "【投稿案 " + post.number + "】" + post.pillar,
+          post.text,
+          "",
+          "目的: " + post.goal,
+          "想定読者: " + post.reader,
+          "CTA: " + post.cta,
+          "改善メモ: " + post.memo
+        ].join("\n");
+      }).join("\n\n---\n\n");
+    }
+
+    async function copyText(text) {
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast("コピーしました");
+      } catch (error) {
+        const area = document.createElement("textarea");
+        area.value = text;
+        document.body.appendChild(area);
+        area.select();
+        document.execCommand("copy");
+        area.remove();
+        showToast("コピーしました");
+      }
+    }
+
+    function showToast(message) {
+      const toast = $("toast");
+      toast.textContent = message;
+      toast.classList.add("show");
+      window.clearTimeout(window.toastTimer);
+      window.toastTimer = window.setTimeout(() => {
+        toast.classList.remove("show");
+      }, 1500);
+    }
+
+    function generate() {
+      const data = getData();
+      const posts = buildPosts();
+      window.currentPosts = posts;
+      renderSummary(data);
+      renderPosts(posts);
+    }
+
+    $("generate").addEventListener("click", generate);
+    $("copyAll").addEventListener("click", () => {
+      const posts = window.currentPosts || buildPosts();
+      window.currentPosts = posts;
+      renderSummary(getData());
+      renderPosts(posts);
+      copyText(formatForCopy(posts));
+    });
+
+    $("posts").addEventListener("click", (event) => {
+      const button = event.target.closest("[data-copy]");
+      if (!button) return;
+      const posts = window.currentPosts || buildPosts();
+      const post = posts[Number(button.dataset.copy)];
+      if (post) copyText(post.text);
+    });
+
+    generate();
+  </script>
+</body>
+</html>
