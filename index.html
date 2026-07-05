@@ -203,6 +203,62 @@
       color: var(--brown-dark);
     }
 
+    .mode-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    .mode-tab {
+      height: 42px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--white);
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .mode-tab.active {
+      border-color: var(--orange);
+      background: var(--orange-soft);
+      color: var(--brown-dark);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .rule-banner {
+      margin: 0 0 16px;
+      padding: 10px 12px;
+      border: 1px dashed var(--orange);
+      border-radius: 8px;
+      background: rgba(244, 216, 191, 0.45);
+      color: var(--brown-dark);
+      font-size: 12px;
+      font-weight: 800;
+      line-height: 1.65;
+    }
+
+    .hitokoto {
+      color: var(--brown-dark);
+      font-size: 17px;
+      font-weight: 800;
+    }
+
+    .meta.cols-3 {
+      grid-template-columns: repeat(3, 1fr);
+    }
+
+    @media (max-width: 960px) {
+      .meta.cols-3 {
+        grid-template-columns: 1fr;
+      }
+    }
+
     .actions {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -436,7 +492,7 @@
       <div>
         <h1>Threads投稿メーカー</h1>
         <p class="lead">
-          地域・小規模事業者向けデジタル活用講師「page.」の投稿案を、1日5本まとめて作るローカルツールです。
+          「素材＋一言」＝写真1枚に一言だけ乗せる下書きメーカー。長文は書かず、素材に語らせるのが基本形です。従来の5本まとめ生成も残してあります。
         </p>
       </div>
       <div class="brand">page.</div>
@@ -444,6 +500,69 @@
 
     <div class="workspace">
       <section class="panel controls" aria-label="入力フォーム">
+        <div class="mode-tabs" role="tablist">
+          <button class="mode-tab active" type="button" data-mode="sozai">素材＋一言</button>
+          <button class="mode-tab" type="button" data-mode="classic">5本まとめ</button>
+        </div>
+
+        <div id="sozaiFields">
+          <p class="rule-banner">鉄則：長文を書かない。素材に語らせて、一言だけ自分の声を乗せる。</p>
+
+          <div class="field">
+            <label>素材の種類</label>
+            <div class="toggle-row">
+              <label class="toggle">
+                <input type="radio" name="sozai" value="編集画面" checked>
+                <span>📱 編集画面</span>
+              </label>
+              <label class="toggle">
+                <input type="radio" name="sozai" value="Obsidianノート">
+                <span>🗂 Obsidianノート</span>
+              </label>
+              <label class="toggle">
+                <input type="radio" name="sozai" value="地域の写真">
+                <span>🏪 地域の写真</span>
+              </label>
+              <label class="toggle">
+                <input type="radio" name="sozai" value="手書きメモ">
+                <span>✍️ 手書きメモ</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="kizuki">気づきメモ（思ったことをそのままの言葉で）</label>
+            <textarea id="kizuki" placeholder="例：1本目より2本目、気づいたら編集うまくなってた"></textarea>
+          </div>
+
+          <div class="field">
+            <label>一言の型</label>
+            <div class="toggle-row">
+              <label class="toggle">
+                <input type="radio" name="kata" value="4型ミックス" checked>
+                <span>4型ミックス</span>
+              </label>
+              <label class="toggle">
+                <input type="radio" name="kata" value="言い切り">
+                <span>言い切り</span>
+              </label>
+              <label class="toggle">
+                <input type="radio" name="kata" value="問いかけ">
+                <span>問いかけ</span>
+              </label>
+              <label class="toggle">
+                <input type="radio" name="kata" value="例え">
+                <span>例え</span>
+              </label>
+              <label class="toggle">
+                <input type="radio" name="kata" value="自己開示">
+                <span>自己開示</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div id="classicFields" class="hidden">
         <h2 class="section-title">投稿条件</h2>
 
         <div class="field">
@@ -512,18 +631,20 @@
           </div>
         </div>
 
+        </div>
+
         <div class="actions">
-          <button class="button primary" id="generate">5本作る</button>
+          <button class="button primary" id="generate">下書きを出す</button>
           <button class="button secondary" id="copyAll">全コピー</button>
         </div>
-        <p class="hint">
-          自動投稿機能はありません。生成された文を確認して、必要に応じて少し整えてからThreadsへ投稿してください。
+        <p class="hint" id="modeHint">
+          写真1枚＋一言が投稿の完成形。下書きのてにをはだけ整えて、そのままThreadsへ。
         </p>
       </section>
 
       <section class="panel output" aria-label="投稿案">
         <div class="output-head">
-          <h2 class="section-title">投稿案 5本</h2>
+          <h2 class="section-title" id="outputTitle">一言の下書き</h2>
           <ul class="summary" id="summary" aria-label="生成条件"></ul>
         </div>
         <div id="posts" class="posts">
@@ -667,6 +788,144 @@
       }
     ];
 
+    const sozaiInfo = {
+      "編集画面": {
+        label: "📱 編集画面・タイムライン",
+        shoot: "Before/Afterや設定画面など「一目で伝わる1カット」。矢印やマーカーの書き込みで自分ごと化を必ず入れる。",
+        placeholder: "例：1本目より2本目、気づいたら編集うまくなってた",
+        ng: "操作手順の説明になっていないか。一言は自分の感情か問いかけに絞る。"
+      },
+      "Obsidianノート": {
+        label: "🗂 Obsidianノート・スライド",
+        shoot: "文字が読める距離で1枚。診断・タイプ分け・チェックリスト形式は保存されやすい。",
+        placeholder: "例：ノートに書き出すと頭の中が静かになる",
+        ng: "ノートの中身を本文で解説していないか。中身は素材に語らせる。"
+      },
+      "地域の写真": {
+        label: "🏪 地域の現場・お店",
+        shoot: "既にある強み。人や商品の寄りなど、体温が伝わる1枚を選ぶ。",
+        placeholder: "例：この店の常連さん、みんな同じ席に座る",
+        ng: "お店の紹介文になっていないか。感じたことを一言だけ。"
+      },
+      "手書きメモ": {
+        label: "✍️ 手書き・デジタルメモ",
+        shoot: "きれいに書き直さない。マーカー・赤ペンの書き込みがそのまま体温になる。",
+        placeholder: "例：やる気は出すものじゃなくて出るもの",
+        ng: "メモの内容をそのまま説明していないか。自分の受け取り方を一言で。"
+      }
+    };
+
+    const kataPatterns = {
+      "言い切り": (k) => [
+        k + "って最強。",
+        k + "、すごい。",
+        k + "がなにより最強説。",
+        "結局、" + k + "。"
+      ],
+      "問いかけ": (k) => [
+        k + "。あなたはどっち？",
+        k + "って、みんなどうしてる？",
+        k + "。当てはまる人いる？",
+        "いまの自分、" + k + "できてる？"
+      ],
+      "例え": (k) => [
+        k + "。毎日ゲームしてる感覚。",
+        k + "って、筋トレと同じかも。",
+        k + "。ちょっとした実験みたいで楽しい。",
+        "だるまさんがころんだ方式で、" + k + "。"
+      ],
+      "自己開示": (k) => [
+        "よく見返すこれ。" + k + "。",
+        "最近気づいた。" + k + "。",
+        "正直、" + k + "。",
+        k + "。興味深々。"
+      ]
+    };
+
+    const secondSlides = {
+      "言い切り": "2枚目で問いかけを足す：「あなたはどう？」「当てはまる人いる？」",
+      "問いかけ": "2枚目で自分の答えを1行だけ開示（言い切り）すると保存されやすい。",
+      "例え": "2枚目でその例えの種明かし（実際の画面・メモ）を見せる。",
+      "自己開示": "2枚目で読者への問いかけに変換：「みんなはどう？」"
+    };
+
+    const sozaiHint = "写真1枚＋一言が投稿の完成形。下書きのてにをはだけ整えて、そのままThreadsへ。";
+    const classicHint = "自動投稿機能はありません。生成された文を確認して、必要に応じて少し整えてからThreadsへ投稿してください。";
+
+    let mode = "sozai";
+
+    function getSozaiData() {
+      return {
+        sozai: document.querySelector("input[name='sozai']:checked").value,
+        kata: document.querySelector("input[name='kata']:checked").value,
+        kizuki: $("kizuki").value.trim()
+      };
+    }
+
+    function buildDrafts() {
+      const data = getSozaiData();
+      const k = (data.kizuki || "◯◯").replace(/[。．\s]+$/, "");
+      const info = sozaiInfo[data.sozai];
+      const katas = data.kata === "4型ミックス" ? Object.keys(kataPatterns) : [data.kata];
+      const drafts = [];
+      katas.forEach((kata) => {
+        const patterns = kataPatterns[kata](k);
+        const count = katas.length === 1 ? patterns.length : 1;
+        patterns.slice(0, count).forEach((text) => {
+          drafts.push({
+            number: drafts.length + 1,
+            kata,
+            text,
+            shoot: info.shoot,
+            second: secondSlides[kata],
+            ng: info.ng
+          });
+        });
+      });
+      return drafts;
+    }
+
+    function renderSozaiSummary(data) {
+      $("summary").innerHTML = [
+        sozaiInfo[data.sozai].label,
+        data.kata,
+        "一言は感情か問いかけ"
+      ].map((item) => "<li>" + escapeHtml(item) + "</li>").join("");
+    }
+
+    function renderDrafts(drafts) {
+      $("posts").innerHTML = drafts.map((draft, index) => `
+        <article class="post">
+          <div class="post-top">
+            <span class="number">${draft.number}</span>
+            <h3 class="post-title">${escapeHtml(draft.kata)}</h3>
+            <button class="copy-one" type="button" data-copy="${index}">コピー</button>
+          </div>
+          <div class="post-body">
+            <p class="post-text hitokoto">${escapeHtml(draft.text)}</p>
+            <div class="meta cols-3">
+              <div class="meta-item">
+                <span class="meta-label">素材の見せ方</span>
+                <div class="meta-value">${escapeHtml(draft.shoot)}</div>
+              </div>
+              <div class="meta-item">
+                <span class="meta-label">2枚目のせ方</span>
+                <div class="meta-value">${escapeHtml(draft.second)}</div>
+              </div>
+              <div class="meta-item">
+                <span class="meta-label">投稿前チェック</span>
+                <div class="meta-value">${escapeHtml(draft.ng)}</div>
+              </div>
+            </div>
+          </div>
+        </article>
+      `).join("");
+    }
+
+    function formatDraftsForCopy(drafts) {
+      return drafts.map((draft) => "【" + draft.kata + "】" + draft.text).join("\n");
+    }
+
     function pick(array, index) {
       return array[index % array.length];
     }
@@ -802,28 +1061,60 @@
     }
 
     function generate() {
-      const data = getData();
-      const posts = buildPosts();
-      window.currentPosts = posts;
-      renderSummary(data);
-      renderPosts(posts);
+      if (mode === "sozai") {
+        const data = getSozaiData();
+        const drafts = buildDrafts();
+        window.currentItems = drafts;
+        $("outputTitle").textContent = "一言の下書き";
+        renderSozaiSummary(data);
+        renderDrafts(drafts);
+      } else {
+        const data = getData();
+        const posts = buildPosts();
+        window.currentItems = posts;
+        $("outputTitle").textContent = "投稿案 5本";
+        renderSummary(data);
+        renderPosts(posts);
+      }
     }
+
+    document.querySelectorAll(".mode-tab").forEach((tab) => {
+      tab.addEventListener("click", () => {
+        mode = tab.dataset.mode;
+        document.querySelectorAll(".mode-tab").forEach((t) => {
+          t.classList.toggle("active", t.dataset.mode === mode);
+        });
+        $("sozaiFields").classList.toggle("hidden", mode !== "sozai");
+        $("classicFields").classList.toggle("hidden", mode !== "classic");
+        $("generate").textContent = mode === "sozai" ? "下書きを出す" : "5本作る";
+        $("modeHint").textContent = mode === "sozai" ? sozaiHint : classicHint;
+        generate();
+      });
+    });
+
+    $("sozaiFields").addEventListener("input", () => {
+      if (mode === "sozai") generate();
+    });
+
+    document.querySelectorAll("input[name='sozai']").forEach((radio) => {
+      radio.addEventListener("change", () => {
+        $("kizuki").placeholder = sozaiInfo[radio.value].placeholder;
+      });
+    });
 
     $("generate").addEventListener("click", generate);
     $("copyAll").addEventListener("click", () => {
-      const posts = window.currentPosts || buildPosts();
-      window.currentPosts = posts;
-      renderSummary(getData());
-      renderPosts(posts);
-      copyText(formatForCopy(posts));
+      generate();
+      const items = window.currentItems;
+      copyText(mode === "sozai" ? formatDraftsForCopy(items) : formatForCopy(items));
     });
 
     $("posts").addEventListener("click", (event) => {
       const button = event.target.closest("[data-copy]");
       if (!button) return;
-      const posts = window.currentPosts || buildPosts();
-      const post = posts[Number(button.dataset.copy)];
-      if (post) copyText(post.text);
+      const items = window.currentItems || [];
+      const item = items[Number(button.dataset.copy)];
+      if (item) copyText(item.text);
     });
 
     generate();
